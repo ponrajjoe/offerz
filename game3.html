@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Cylindrical Dodger — Arcade</title>
+  <style>
+    :root {
+      --bg1: #071029;
+      --bg2: #0b1a2b;
+      --accent: #6ee7f3;
+      --danger: #ff4d4f;
+      --soft: #cfeefe;
+      --glass: rgba(255,255,255,0.04);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg1), var(--bg2));
+      font-family: 'Inter', system-ui, Arial, sans-serif;
+      color: var(--soft);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,0.02) 0%, transparent 50%),
+                  linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    }
+
+    /* HUD layout */
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 95%;
+      max-width: 1000px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .panel {
+      background: var(--glass);
+      padding: 8px 12px;
+      border-radius: 10px;
+      backdrop-filter: blur(4px);
+      font-size: clamp(12px, 2vw, 16px);
+      white-space: nowrap;
+    }
+
+    .note {
+      opacity: 0.8;
+      font-size: clamp(11px, 1.8vw, 14px);
+      text-align: center;
+      flex: 1 1 100%;
+    }
+
+    /* Back Button */
+    .back-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--glass);
+      border-radius: 10px;
+      padding: 6px 14px;
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--soft);
+      font-weight: 600;
+      font-size: clamp(12px, 1.8vw, 15px);
+      transition: all 0.3s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .back-btn:hover {
+      background: linear-gradient(135deg, #00b4db, #0083b0);
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 0 12px rgba(0, 180, 219, 0.6);
+    }
+
+    /* Game Over Screen */
+    #gameOverScreen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(180deg, var(--bg1), var(--bg2));
+      z-index: 20;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    #gameOverScreen h2 {
+      color: var(--soft);
+      font-size: clamp(18px, 5vw, 28px);
+      margin-bottom: 20px;
+    }
+
+    /* Mobile-friendly adjustments */
+    @media (max-width: 768px) {
+      .hud {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-align: center;
+      }
+      .panel, .back-btn {
+        padding: 6px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+
+    <!-- HUD -->
+    <div class="hud">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <a href="home.html" class="back-btn">⬅ Back</a>
+        <div class="panel">Score: <span id="score">0</span></div>
+      </div>
+
+      <div class="panel note">Use ← → or A / D to move. Tap & drag on mobile.</div>
+
+      <div class="panel">High: <span id="high">0</span></div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="gameOverScreen">
+      <h2>Game Over</h2>
+      <a href="home.html" class="back-btn">⬅ Back to Home</a>
+    </div>
+
+    <!-- Canvas -->
+    <canvas id="game"></canvas>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const scoreEl = document.getElementById('score');
+      const highEl = document.getElementById('high');
+      const gameOverScreen = document.getElementById('gameOverScreen');
+      const highKey = 'cylDodgerHigh';
+
+      let W, H, running = false, score = 0;
+      const keys = {};
+      const squares = [];
+      const pops = [];
+      let spawnTimer = 0, spawnInterval = 750, lastTime = 0, difficulty = 1;
+
+      let high = Number(localStorage.getItem(highKey) || 0);
+      highEl.textContent = high;
+
+      const player = { x: 0, y: 0, radius: 18, speed: 6, angleOsc: 0, targetX: 0 };
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth * devicePixelRatio;
+        canvas.height = window.innerHeight * devicePixelRatio;
+        ctx.scale(devicePixelRatio, devicePixelRatio);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        player.x = W / 2;
+        player.y = H * 0.78;
+        player.targetX = player.x;
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+      window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+      let touching = false;
+      canvas.addEventListener('touchstart', e => { touching = true; setPlayerFromTouch(e.touches[0]); e.preventDefault(); });
+      canvas.addEventListener('touchmove', e => { setPlayerFromTouch(e.touches[0]); e.preventDefault(); });
+      canvas.addEventListener('touchend', () => { touching = false; });
+
+      function setPlayerFromTouch(t) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (t.clientX - rect.left) / rect.width * W;
+        player.targetX = clamp(x, player.radius + 10, W - player.radius - 10);
+      }
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+      function reset() {
+        score = 0;
+        scoreEl.textContent = score;
+        squares.length = 0;
+        spawnInterval = 750;
+        difficulty = 1;
+        player.x = W / 2;
+        player.targetX = W / 2;
+        player.angleOsc = 0;
+        running = true;
+        gameOverScreen.style.display = 'none';
+      }
+
+      function circleRectCollision(cx, cy, r, rx, ry, rw, rh) {
+        const nx = clamp(cx, rx, rx + rw);
+        const ny = clamp(cy, ry, ry + rh);
+        const dx = cx - nx, dy = cy - ny;
+        return (dx * dx + dy * dy) <= r * r;
+      }
+
+      function spawnSquare() {
+        const size = 24 + Math.random() * 20;
+        const x = 40 + Math.random() * (W - 80 - size);
+        const isRed = Math.random() < 0.12;
+        const speed = (10 + Math.random() * 5 + difficulty * 0.4);
+        squares.push({ x, y: -size, size, speed, isRed, hit: false });
+      }
+
+      function update(dt) {
+        if (!touching) {
+          if (keys['arrowleft'] || keys['a']) player.targetX -= player.speed * 1.8;
+          if (keys['arrowright'] || keys['d']) player.targetX += player.speed * 1.8;
+        }
+
+        player.targetX = clamp(player.targetX, player.radius + 10, W - player.radius - 10);
+        player.x += (player.targetX - player.x) * 0.18;
+
+        player.angleOsc += dt * 0.006;
+        player.y = H * 0.78 + Math.sin(player.angleOsc * 2) * 10;
+
+        spawnTimer += dt;
+        const targetInterval = Math.max(300, spawnInterval - difficulty * 40);
+        if (spawnTimer > targetInterval) { spawnTimer = 0; spawnSquare(); }
+
+        for (let i = squares.length - 1; i >= 0; i--) {
+          const s = squares[i];
+          s.y += s.speed * (1 + difficulty * 0.12) * (dt / 16.66);
+          s.x += Math.sin((s.y + s.size) * 0.01) * 0.4;
+
+          if (!s.hit && circleRectCollision(player.x, player.y, player.radius, s.x, s.y, s.size, s.size)) {
+            s.hit = true;
+            if (s.isRed) {
+              score += 3;
+              squares.splice(i, 1);
+              continue;
+            } else {
+              running = false;
+              if (score > high) {
+                high = score;
+                localStorage.setItem(highKey, high);
+                highEl.textContent = high;
+              }
+              gameOverScreen.style.display = 'flex';
+              return;
+            }
+          }
+
+          if (s.y > H + 40) {
+            if (!s.isRed) score++;
+            squares.splice(i, 1);
+          }
+        }
+
+        difficulty = 1 + Math.floor(score / 8) * 0.18;
+        scoreEl.textContent = score;
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, 'rgba(8,18,36,0.9)');
+        grad.addColorStop(1, 'rgba(3,8,18,1)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        for (const s of squares) {
+          ctx.save();
+          ctx.translate(s.x + s.size / 2, s.y + s.size / 2);
+          ctx.rotate((s.y * 0.01) % (Math.PI * 2));
+          ctx.translate(-(s.x + s.size / 2), -(s.y + s.size / 2));
+          ctx.fillStyle = s.isRed ? 'rgba(255,77,79,0.98)' : 'rgba(240,249,255,0.96)';
+          ctx.fillRect(s.x, s.y, s.size, s.size);
+          ctx.restore();
+        }
+
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(110,231,243,0.95)';
+        ctx.fill();
+      }
+
+      function loop(now) {
+        const dt = Math.min(60, now - lastTime);
+        lastTime = now;
+        if (running) update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      reset();
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Step Form</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <form id="multiStepForm" novalidate>
+      <!-- Step 1: Name -->
+      <div class="form-step active">
+        <h2>What's your name?</h2>
+        <input type="text" id="name" placeholder="Enter your name" required />
+        <button type="button" class="next-btn">Next</button>
+      </div>
+
+      <!-- Step 2: Gender -->
+      <div class="form-step">
+        <h2>Select your gender</h2>
+        <div class="gender-buttons">
+          <button type="button" class="gender" data-gender="Male">
+            <img src="avatars-FyA8JrrAejKyXjf4-nTwgpQ-t500x500.jpg" alt="Male" class="gender-icon" /> Male
+          </button>
+          <button type="button" class="gender" data-gender="Female">
+            <img src="c985b598f19816e7afba97673a75eee1.jpg" alt="Female" class="gender-icon" /> Female
+          </button>
+        </div>
+        <button type="button" class="prev-btn">Back</button>
+        <!-- ✅ No "Next" button here – gender selection auto-advances -->
+      </div>
+  
+      <!-- Step 3: Age -->
+      <div class="form-step">
+        <h2>How old are you?</h2>
+        <input type="number" id="age" placeholder="Enter your age" required />
+        <button type="button" class="prev-btn">Back</button>
+        <button type="submit" class="submit-btn">Submit</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ✅ Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <!-- ✅ Your JS -->
+  <script src="script.js"></script>
+</body>
+</html>

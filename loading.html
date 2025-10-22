@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Loading — Four-Lobed Flower Spinner</title>
+  <style>
+/* ========== RESET & BASE ========== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root{
+  --bg1: #7b42f6;
+  --bg2: #f78b3d;
+  --petal: #fff7e8;
+  --petal-edge: rgba(0,0,0,0.08);
+  --progress-bg: rgba(255,255,255,0.28);
+  --progress-fore: rgba(255,255,255,0.95);
+}
+
+html,body{
+  height:100%;
+  width:100%;
+  font-family:"Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+  background: linear-gradient(135deg,var(--bg1),var(--bg2));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color: white;
+  overflow:hidden;
+}
+
+/* ========== CONTAINER ========== */
+.loading-container{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:1rem;
+  text-align:center;
+  padding:1.25rem;
+  animation: fadeIn 420ms ease;
+}
+
+/* ========== FLOWER (four-lobed) ========== */
+.flower{
+  width: 120px;
+  height: 120px;
+  position: relative;
+  transform-origin: center;
+  animation: flower-spin 1.8s linear infinite;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.2));
+}
+
+.petal{
+  position: absolute;
+  width: 60%;
+  height: 60%;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  border-radius: 60% 60% 45% 45% / 55% 55% 45% 45%;
+  background: radial-gradient(circle at 30% 30%, #fff7e8 0%, #ffe3a3 60%, #ffc77c 100%);
+  box-shadow: 0 6px 12px var(--petal-edge);
+}
+
+.petal-1 { transform: translate(-50%, -85%) rotate(0deg); }
+.petal-2 { transform: translate(15%, -50%) rotate(90deg); }
+.petal-3 { transform: translate(-50%, 15%) rotate(180deg); }
+.petal-4 { transform: translate(-85%, -50%) rotate(270deg); }
+
+.core{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:22%;
+  height:22%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 30% 30%, #ffe169, #ffb84a 70%);
+  border-radius:50%;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.1) inset;
+}
+
+/* Animations */
+@keyframes flower-spin{
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0%,100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ========== LOADING TEXT ========== */
+.loading-text{
+  font-size: 1.15rem;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  opacity: .95;
+  animation: pulse 1.6s ease-in-out infinite;
+  font-weight: 500;
+}
+
+/* ========== PROGRESS BAR ========== */
+.progress-bar{
+  width: 200px;
+  height: 9px;
+  background: var(--progress-bg);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress{
+  height:100%;
+  width:0%;
+  background: var(--progress-fore);
+  border-radius: 999px;
+  transition: width 220ms linear;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width:520px){
+  .flower{ width:90px;height:90px; }
+  .progress-bar{ width:150px; }
+  .loading-text{ font-size:1rem; }
+}
+
+/* ========== WELCOME PAGE ========== */
+
+
+  </style>
+</head>
+<body>
+  <div class="loading-container">
+    <div class="flower" aria-hidden="true">
+      <div class="petal petal-1"></div>
+      <div class="petal petal-2"></div>
+      <div class="petal petal-3"></div>
+      <div class="petal petal-4"></div>
+     
+    </div>
+
+    <div class="loading-text">Loading...</div>
+
+    <div class="progress-bar" aria-hidden="true">
+      <div class="progress" id="progress"></div>
+    </div>
+  </div>
+
+  <script>
+  // Smooth simulated loading
+  (function () {
+    const progressEl = document.getElementById('progress');
+    let pct = 0;
+
+    function step() {
+      if (pct >= 100) return finish();
+      let increment;
+      if (pct < 40) increment = Math.floor(Math.random() * 10) + 6;
+      else if (pct < 75) increment = Math.floor(Math.random() * 6) + 3;
+      else if (pct < 95) increment = Math.floor(Math.random() * 4) + 1;
+      else increment = 1;
+
+      pct = Math.min(100, pct + increment);
+      progressEl.style.width = pct + '%';
+      const delay = pct < 50 ? 220 : pct < 85 ? 300 : 420;
+      setTimeout(step, delay);
+    }
+
+    function finish(){
+      progressEl.style.width = '100%';
+      const loader = document.querySelector('.loading-container');
+      loader.style.transition = 'opacity 520ms ease, transform 520ms ease';
+      loader.style.opacity = '0';
+      loader.style.transform = 'scale(0.96)';
+
+      setTimeout(() => {
+        document.body.innerHTML = `
+          <div class="welcome-screen">
+            <h1>Welcome 🌸</h1>
+            <p>Your content is ready — enjoy your experience!</p>
+          </div>`;
+      }, 620);
+    }
+
+    setTimeout(step, 220);
+  })();
+
+
+  
+  </script> <script>
+window.addEventListener("load", () => {
+  const loader = document.querySelector(".loading-container");
+  loader.style.transition = "opacity 520ms ease, transform 520ms ease";
+  loader.style.opacity = "0";
+  loader.style.transform = "scale(0.96)";
+  setTimeout(() => loader.style.display = "none", 600);
+});
+</script>
+
+</body>
+</html>

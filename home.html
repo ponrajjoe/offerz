@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smooth Home UI with Loader</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+     background: linear-gradient(135deg, #42f6de, #e5e907);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      font-family: sans-serif;
+      overflow: hidden;
+    }
+
+    .container {
+      position: relative;
+      width: 90%;
+      max-width: 400px;
+      height: 600px;
+    }
+
+    .shape,
+    .circle,
+    .pill {
+      position: absolute;
+      border-radius: 20px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      cursor: pointer;
+    }
+
+    .square1 {
+      width: 150px;
+      height: 150px;
+      background-image: url('https://th.bing.com/th/id/OIP.IJtiznc3v0cmrSx3sjl_1AHaGH?w=212&h=180&c=7&r=0&o=7&cb=12&pid=1.7&rm=3');
+      background-size: cover;
+      background-position: center;
+      top: 50px;
+      left: 20px;
+      border-radius: 20px;
+    }
+
+    .square2 {
+      width: 150px;
+      height: 150px;
+      background-image: url('https://img.freepik.com/free-vector/coming-soon-cartoon-pop-art-style_530597-147.jpg?w=2000');
+      background-size: cover;
+      background-position: center;
+      top: 50px;
+      right: 20px;
+      border-radius: 20px;
+    }
+
+    .square3 {
+      width: 160px;
+       background-image: url(https://img.freepik.com/premium-vector/abstract-geometric-shape-gradient-color-logo-design-template_151987-131.jpg?w=360);
+      height: 160px;
+      background-size: cover;
+      background-position: center;
+      bottom: 120px;
+      left: 20px;
+      border-radius: 20px;
+    }
+
+    .circle {
+      width: 200px;
+      height: 200px;
+      background-image: url('https://tse2.mm.bing.net/th/id/OIP.-CJbJrEiDRamNN8IfoR_ugHaHa?cb=12&w=1588&h=1588&rs=1&pid=ImgDetMain&o=7&rm=3');
+      background-size: cover;
+      background-position: center;
+      border-radius: 50%;
+      top: 140px;
+      left: 100px;
+    }
+
+    .pill {
+      width: 140px;
+      height: 70px;
+      background-image: url('https://tse3.mm.bing.net/th/id/OIP.2tA5CgYeB5yaMDLx_1mLHwAAAA?cb=12&pid=ImgDet&w=182&h=130&c=7&o=7&rm=3');
+      background-size: cover;
+      background-position: center;
+      border-radius: 40px;
+      bottom: 80px;
+      right: 20px;
+    }
+
+    .shape:hover,
+    .circle:hover,
+    .pill:hover {
+      transform: scale(1.1);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    /* ====== LOADER ====== */
+    .loading-container {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #7b42f6, #f78b3d);
+      z-index: 9999;
+      transition: opacity 0.5s ease;
+    }
+
+    .flower {
+      width: 100px;
+      height: 100px;
+      position: relative;
+      animation: flower-spin 1.8s linear infinite;
+    }
+
+    .petal {
+      position: absolute;
+      width: 60%;
+      height: 60%;
+      left: 50%;
+      top: 50%;
+      transform-origin: center;
+      border-radius: 60% 60% 45% 45% / 55% 55% 45% 45%;
+      background: radial-gradient(circle at 30% 30%, #fff7e8 0%, #ffe3a3 60%, #ffc77c 100%);
+    }
+
+    .petal-1 { transform: translate(-50%, -85%) rotate(0deg); }
+    .petal-2 { transform: translate(15%, -50%) rotate(90deg); }
+    .petal-3 { transform: translate(-50%, 15%) rotate(180deg); }
+    .petal-4 { transform: translate(-85%, -50%) rotate(270deg); }
+
+    @keyframes flower-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 1.2rem;
+      color: white;
+      margin-top: 1rem;
+      animation: pulse 1.5s infinite;
+      text-align: center;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    /* ====== RESPONSIVE DESIGN ====== */
+    @media (max-width: 600px) {
+      .container {
+        width: 90%;
+        aspect-ratio: 2/3;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .container {
+        width: 95%;
+      }
+      .loading-text {
+        font-size: 1rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .container {
+        width: 96%;
+      }
+      .shape, .circle, .pill {
+        border-radius: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="shape square1" data-link="game1.html"></div>
+    <div class="shape square2" data-link="game2.html"></div>
+    <div class="circle" data-link="main game.html"></div>
+    <div class="shape square3" data-link="game3.html"></div>
+    <div class="pill" data-link="time.html"></div>
+  </div>
+
+  <!-- Loader -->
+  <div class="loading-container" id="loader">
+    <div class="flower">
+      <div class="petal petal-1"></div>
+      <div class="petal petal-2"></div>
+      <div class="petal petal-3"></div>
+      <div class="petal petal-4"></div>
+    </div>
+    <div class="loading-text">Loading...</div>
+  </div>
+
+  <script>
+    const loader = document.getElementById('loader');
+    const clickableItems = document.querySelectorAll('[data-link]');
+
+    clickableItems.forEach(item => {
+      item.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = item.getAttribute('data-link');
+        loader.style.display = 'flex';
+        loader.style.opacity = '1';
+        setTimeout(() => {
+          window.location.href = target;
+        }, 2000);
+      });
+    });
+  </script>
+</body>
+</html>

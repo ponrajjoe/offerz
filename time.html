@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beat Timer Game - 70x Speed</title>
+
+  <style>
+    :root {
+      --bg: #000;
+      --text: red;
+      --accent: yellow;
+      --win: lime;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Courier New', monospace;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    #target {
+      font-size: clamp(20px, 4vw, 32px);
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--accent);
+      margin-bottom: 10px;
+      letter-spacing: 0.1em;
+    }
+
+    #timer {
+      font-size: clamp(50px, 10vw, 120px);
+      letter-spacing: 0.15em;
+      padding: 1em 2em;
+      border: 4px solid #222;
+      background-color: var(--bg);
+      border-radius: 10px;
+      box-shadow: 0 0 30px var(--text);
+      text-shadow: 0 0 10px var(--text);
+    }
+
+    #startPause {
+      margin-top: 2em;
+      padding: 0.8em 2em;
+      font-size: clamp(18px, 4vw, 28px);
+      background-color: var(--accent);
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    #startPause:hover {
+      transform: scale(1.05);
+      background-color: gold;
+    }
+
+    #message {
+      margin-top: 1.5em;
+      font-size: clamp(20px, 4vw, 36px);
+      color: var(--win);
+      text-shadow: 0 0 10px var(--win);
+      min-height: 1.2em;
+    }
+
+    /* Back Button Styling */
+    .back-btn {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--text);
+      border-radius: 12px;
+      padding: 0.6em 2em;
+      font-size: clamp(16px, 3.5vw, 20px);
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 20px var(--text);
+      transition: all 0.3s ease;
+      z-index: 10;
+    }
+
+    .back-btn:hover {
+      background: var(--text);
+      color: var(--bg);
+      box-shadow: 0 0 35px var(--text);
+      transform: translateX(-50%) scale(1.08);
+    }
+
+    @media (max-height: 500px) {
+      body {
+        justify-content: flex-start;
+        padding-top: 2em;
+      }
+      #timer {
+        margin-top: 1em;
+        padding: 0.6em 1.2em;
+      }
+      .back-btn {
+        bottom: 10px;
+        padding: 0.5em 1.5em;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      #startPause {
+        margin-top: 1em;
+      }
+      #message {
+        margin-top: 1em;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="target">🎯 Target: 10:00</div>
+  <div id="timer">00:00</div>
+  <button id="startPause">Start</button>
+  <div id="message"></div>
+
+  <button class="back-btn" onclick="window.history.back()">⬅ BACK</button>
+
+  <script>
+    const timerDisplay = document.getElementById("timer");
+    const startPauseBtn = document.getElementById("startPause");
+    const message = document.getElementById("message");
+
+    let timeElapsed = 0;
+    const targetTime = 10 * 60 * 1000; // 10 minutes
+    const speedMultiplier = 70; // 70x speed
+
+    let timerRunning = false;
+    let lastUpdateTime = null;
+    let animationFrameId = null;
+    let pausedOnce = false; // ✅ Track if user already paused once
+
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const seconds = String(totalSeconds % 60).padStart(2, '0');
+      return `${minutes}:${seconds}`;
+    }
+
+    function updateTimer() {
+      const now = Date.now();
+      const delta = now - lastUpdateTime;
+      lastUpdateTime = now;
+      timeElapsed += delta * speedMultiplier;
+
+      if (timeElapsed >= targetTime + 60 * 1000) {
+        timerRunning = false;
+        cancelAnimationFrame(animationFrameId);
+        message.textContent = "⏰ Too Late! Try Again!";
+        startPauseBtn.textContent = "Restart";
+        pausedOnce = false;
+        return;
+      }
+
+      timerDisplay.textContent = formatTime(timeElapsed);
+      animationFrameId = requestAnimationFrame(updateTimer);
+    }
+
+    startPauseBtn.addEventListener("click", () => {
+      if (!timerRunning && !pausedOnce) {
+        // Start
+        timeElapsed = 0;
+        message.textContent = "";
+        pausedOnce = false;
+        timerRunning = true;
+        lastUpdateTime = Date.now();
+        animationFrameId = requestAnimationFrame(updateTimer);
+        startPauseBtn.textContent = "Pause";
+      } else if (timerRunning && !pausedOnce) {
+        // Pause (one allowed)
+        timerRunning = false;
+        pausedOnce = true;
+        cancelAnimationFrame(animationFrameId);
+        startPauseBtn.textContent = "Restart";
+
+        const timeDiff = Math.abs(timeElapsed - targetTime);
+        if (timeDiff <= 500) {
+          message.textContent = "🎉 YOU WIN!";
+        } else {
+          message.textContent = "❌ Try Again!";
+        }
+      } else if (pausedOnce) {
+        // Restart
+        timeElapsed = 0;
+        pausedOnce = false;
+        timerDisplay.textContent = formatTime(0);
+        message.textContent = "";
+        startPauseBtn.textContent = "Start";
+      }
+    });
+
+    timerDisplay.textContent = formatTime(0);
+  </script>
+</body>
+</html>
